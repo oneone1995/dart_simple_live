@@ -31,19 +31,21 @@ jobs:
         working-directory: simple_live_app
         run: flutter pub get
 
-      - name: Restore Android signing key
-        id: android_keystore
-        uses: timheuer/base64-to-file@v1.2
-        with:
-          fileName: keystore.jks
-          encodedString: ${{ secrets.KEYSTORE_BASE64 }}
-
-      - name: Create key.properties
+      - name: Create temporary Android signing key
         run: |
-          echo "storeFile=${{ steps.android_keystore.outputs.filePath }}" > simple_live_app/android/key.properties
-          echo "storePassword=${{ secrets.STORE_PASSWORD }}" >> simple_live_app/android/key.properties
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> simple_live_app/android/key.properties
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}" >> simple_live_app/android/key.properties
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/chatgpt-build.jks" \
+            -storepass chatgpt-build \
+            -keypass chatgpt-build \
+            -alias chatgpt-build \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 3650 \
+            -dname "CN=ChatGPT Build, OU=CI, O=Local Build, L=Singapore, ST=Singapore, C=SG"
+          echo "storeFile=$RUNNER_TEMP/chatgpt-build.jks" > simple_live_app/android/key.properties
+          echo "storePassword=chatgpt-build" >> simple_live_app/android/key.properties
+          echo "keyPassword=chatgpt-build" >> simple_live_app/android/key.properties
+          echo "keyAlias=chatgpt-build" >> simple_live_app/android/key.properties
 
       - name: Build release APKs
         working-directory: simple_live_app
